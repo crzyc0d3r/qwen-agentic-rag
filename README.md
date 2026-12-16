@@ -1,15 +1,12 @@
-# qwen-agentic-rag
+# Agentic RAG with Qwen 3 and CrewAI
 
-A fully private agentic-RAG API: a locally-served **Qwen 3** model (via
-Ollama) drives a two-agent **CrewAI** pipeline — a research agent that
-picks between a local knowledge-base tool and **Firecrawl** web search,
-and a writer agent that composes the final answer — all deployed as an
-HTTP endpoint with **LitServe**.
+Serve a two-agent retrieval pipeline through **LitServe**. A **CrewAI**
+research agent checks a local knowledge base and can request **Firecrawl**
+web search when needed. A writer agent uses the retrieved information to
+compose the response. **Ollama** runs Qwen 3 locally.
 
-Why agentic RAG instead of a fixed pipeline? The retrieval step is a
-*decision*, not a constant: the research agent inspects the query and
-chooses which source to consult (local corpus first, live web only when
-needed), then a second agent turns the retrieved insights into prose.
+The optional search tool sends queries to Firecrawl when
+`FIRECRAWL_API_KEY` is set. Leave it unset to disable that external search.
 
 ## Upstream projects
 
@@ -31,22 +28,7 @@ needed), then a second agent turns the retrieved insights into prose.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    C[client.py] -- "POST /predict {query}" --> S[LitServe server]
-    S --> D[decode_request]
-    D --> P["predict: crew.kickoff"]
-    subgraph Crew [CrewAI - sequential]
-        RA[Research Analyst agent] --> WR[Technical Writer agent]
-    end
-    P --> RA
-    RA -- "tool call" --> KB[(knowledge/docs.md)]
-    RA -- "tool call" --> FC[Firecrawl web search]
-    RA -. "LLM calls" .-> OL[Ollama: qwen3]
-    WR -. "LLM calls" .-> OL
-    WR --> E[encode_response]
-    E -- "{answer}" --> C
-```
+![Agentic RAG with Qwen 3 and CrewAI · Architecture and data flow](docs/architecture.svg)
 
 ## Run it
 
